@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Kaspi.kz - Главная</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            background: white;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: white;
+        }
+        
+        .app-container {
+            position: relative;
+            width: 393px;
+            height: 852px;
+            background: white;
+            overflow: hidden;
+            margin: auto;
+        }
+        
+        .screen-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        
+        .gosuslugi-btn {
+            position: absolute;
+            top: 42.7%;
+            left: 77.4%;
+            width: 22.6%;
+            height: 10.1%;
+            cursor: pointer;
+            background: transparent;
+            z-index: 100;
+            border-radius: 12px;
+        }
+        
+        .gosuslugi-btn:active {
+            background: rgba(0, 100, 255, 0.15);
+        }
+        
+        @supports (padding: max(0px)) {
+            .app-container {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+                padding-left: env(safe-area-inset-left);
+                padding-right: env(safe-area-inset-right);
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .app-container {
+                border-radius: 40px;
+                box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <img src="main.jpg" alt="Главный экран Kaspi.kz" class="screen-img">
+        <a href="services.html" class="gosuslugi-btn" title="Госуслуги"></a>
+    </div>
+</body>
+</html>

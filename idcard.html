@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Kaspi.kz - Удостоверение личности</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            background: white;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: white;
+        }
+        
+        .app-container {
+            position: relative;
+            width: 393px;
+            height: 852px;
+            background: white;
+            overflow: hidden;
+            margin: auto;
+        }
+        
+        .screen-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        
+        .back-btn {
+            position: absolute;
+            top: 4%;
+            left: 4%;
+            width: 10.7%;
+            height: 6%;
+            cursor: pointer;
+            background: transparent;
+            z-index: 10;
+        }
+        
+        .back-btn:active {
+            background: rgba(0, 100, 255, 0.15);
+            border-radius: 50%;
+        }
+        
+        .photo-container {
+            position: absolute;
+            top: 21.1%;
+            left: 2.3%;
+            width: 96.2%;
+            height: 59.6%;
+            z-index: 2;
+            overflow: hidden;
+            background: transparent;
+            border-radius: 8px;
+        }
+        
+        .photo-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+        }
+        
+        .photo-placeholder:active {
+            background: rgba(245, 245, 245, 0.95);
+            transform: scale(0.98);
+        }
+        
+        .uploaded-photo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform-origin: center center;
+            transition: transform 0.15s ease-out;
+            touch-action: none;
+            border-radius: 8px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        @supports (padding: max(0px)) {
+            .app-container {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+                padding-left: env(safe-area-inset-left);
+                padding-right: env(safe-area-inset-right);
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .app-container {
+                border-radius: 40px;
+                box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <a href="index.html" class="back-btn" title="На главную"></a>
+        <img src="idcard.jpg" alt="Удостоверение личности" class="screen-img">
+        
+        <div class="photo-container" id="photoContainer">
+            <div class="photo-placeholder" id="photoPlaceholder">
+                <div style="text-align: center; color: #666; padding: 20px;">
+                    <div style="font-size: 48px; margin-bottom: 10px; opacity: 0.7;">📷</div>
+                    <div style="font-size: 16px; font-weight: 500;">Коснитесь для загрузки удостоверения</div>
+                    <div style="font-size: 12px; margin-top: 8px; opacity: 0.6;">Фото автоматически заполнит область</div>
+                </div>
+            </div>
+            <img class="uploaded-photo" id="uploadedPhoto">
+        </div>
+        
+        <input type="file" id="fileInput" class="file-input" accept="image/*">
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'idCardPhoto';
+        const SCALE_KEY = 'idCardScale';
+        const POSITION_X_KEY = 'idCardPositionX';
+        const POSITION_Y_KEY = 'idCardPositionY';
+        
+        const photoContainer = document.getElementById('photoContainer');
+        const photoPlaceholder = document.getElementById('photoPlaceholder');
+        const uploadedPhoto = document.getElementById('uploadedPhoto');
+        const fileInput = document.getElementById('fileInput');
+        
+        let scale = 1;
+        let minScale = 1;
+        let maxScale = 3;
+        let positionX = 0;
+        let positionY = 0;
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let startPositionX = 0;
+        let startPositionY = 0;
+        let isPinching = false;
+        let lastDistance = 0;
+        let lastScale = 1;
+        
+        window.addEventListener('load', function() {
+            const savedPhoto = localStorage.getItem(STORAGE_KEY);
+            const savedScale = localStorage.getItem(SCALE_KEY);
+            const savedPositionX = localStorage.getItem(POSITION_X_KEY);
+            const savedPositionY = localStorage.getItem(POSITION_Y_KEY);
+            
+            if (savedPhoto) {
+                uploadedPhoto.src = savedPhoto;
+                photoPlaceholder.style.display = 'none';
+                
+                if (savedScale) {
+                    scale = parseFloat(savedScale);
+                    minScale = 1;
+                    lastScale = scale;
+                }
+                
+                if (savedPositionX) {
+                    positionX = parseFloat(savedPositionX);
+                }
+                
+                if (savedPositionY) {
+                    positionY = parseFloat(savedPositionY);
+                }
+                
+                updatePhotoTransform();
+            } else {
+                uploadedPhoto.style.display = 'none';
+                photoPlaceholder.style.display = 'flex';
+            }
+        });
+        
+        photoPlaceholder.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    localStorage.setItem(STORAGE_KEY, e.target.result);
+                    localStorage.setItem(SCALE_KEY, '1');
+                    localStorage.setItem(POSITION_X_KEY, '0');
+                    localStorage.setItem(POSITION_Y_KEY, '0');
+                    
+                    uploadedPhoto.src = e.target.result;
+                    uploadedPhoto.style.display = 'block';
+                    photoPlaceholder.style.display = 'none';
+                    
+                    scale = 1;
+                    positionX = 0;
+                    positionY = 0;
+                    minScale = 1;
+                    lastScale = 1;
+                    
+                    updatePhotoTransform();
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        function updatePhotoTransform() {
+            uploadedPhoto.style.transform = `translate(${positionX}px, ${positionY}px) scale(${scale})`;
+            localStorage.setItem(SCALE_KEY, scale.toString());
+            localStorage.setItem(POSITION_X_KEY, positionX.toString());
+            localStorage.setItem(POSITION_Y_KEY, positionY.toString());
+        }
+        
+        function checkBounds() {
+            const containerRect = photoContainer.getBoundingClientRect();
+            const scaledWidth = containerRect.width * scale;
+            const scaledHeight = containerRect.height * scale;
+            
+            const maxX = Math.max(0, (scaledWidth - containerRect.width) / 2);
+            const maxY = Math.max(0, (scaledHeight - containerRect.height) / 2);
+            
+            positionX = Math.max(-maxX, Math.min(maxX, positionX));
+            positionY = Math.max(-maxY, Math.min(maxY, positionY));
+            
+            updatePhotoTransform();
+        }
+        
+        uploadedPhoto.addEventListener('mousedown', startDrag);
+        uploadedPhoto.addEventListener('touchstart', startDragTouch, { passive: false });
+        
+        function startDrag(e) {
+            if (uploadedPhoto.style.display === 'none' || scale <= 1) return;
+            
+            e.preventDefault();
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startPositionX = positionX;
+            startPositionY = positionY;
+            
+            uploadedPhoto.style.cursor = 'grabbing';
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+        
+        function startDragTouch(e) {
+            if (uploadedPhoto.style.display === 'none') return;
+            e.preventDefault();
+            
+            if (e.touches.length === 2) {
+                startPinch(e);
+                return;
+            }
+            
+            if (e.touches.length === 1 && scale > 1) {
+                isDragging = true;
+                const touch = e.touches[0];
+                startX = touch.clientX;
+                startY = touch.clientY;
+                startPositionX = positionX;
+                startPositionY = positionY;
+                
+                document.addEventListener('touchmove', dragTouch, { passive: false });
+                document.addEventListener('touchend', stopDrag);
+            }
+        }
+        
+        function drag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            positionX = startPositionX + (e.clientX - startX);
+            positionY = startPositionY + (e.clientY - startY);
+            
+            checkBounds();
+        }
+        
+        function dragTouch(e) {
+            if (!isDragging || isPinching) return;
+            e.preventDefault();
+            
+            if (e.touches.length === 2) {
+                stopDrag();
+                startPinch(e);
+                return;
+            }
+            
+            if (e.touches.length === 1 && scale > 1) {
+                const touch = e.touches[0];
+                positionX = startPositionX + (touch.clientX - startX);
+                positionY = startPositionY + (touch.clientY - startY);
+                
+                checkBounds();
+            }
+        }
+        
+        function stopDrag() {
+            isDragging = false;
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('touchmove', dragTouch);
+            document.removeEventListener('mouseup', stopDrag);
+            document.removeEventListener('touchend', stopDrag);
+            
+            if (uploadedPhoto.style.display !== 'none') {
+                uploadedPhoto.style.cursor = scale > 1 ? 'grab' : 'default';
+            }
+        }
+        
+        function startPinch(e) {
+            if (uploadedPhoto.style.display === 'none') return;
+            if (e.touches.length !== 2) return;
+            
+            e.preventDefault();
+            isPinching = true;
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            lastDistance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
+            lastScale = scale;
+            
+            document.addEventListener('touchmove', handlePinch, { passive: false });
+            document.addEventListener('touchend', stopPinch);
+        }
+        
+        function handlePinch(e) {
+            if (!isPinching || e.touches.length !== 2) return;
+            e.preventDefault();
+            
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            const currentDistance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
+            
+            if (lastDistance > 0) {
+                const scaleChange = currentDistance / lastDistance;
+                scale = Math.max(minScale, Math.min(maxScale, lastScale * scaleChange));
+                
+                if (scale !== lastScale) {
+                    positionX = positionX * (scale / lastScale);
+                    positionY = positionY * (scale / lastScale);
+                    checkBounds();
+                }
+                
+                updatePhotoTransform();
+            }
+        }
+        
+        function stopPinch(e) {
+            isPinching = false;
+            lastDistance = 0;
+            document.removeEventListener('touchmove', handlePinch);
+            document.removeEventListener('touchend', stopPinch);
+            
+            if (scale <= 1.05) {
+                scale = 1;
+                positionX = 0;
+                positionY = 0;
+                updatePhotoTransform();
+            }
+            
+            if (e.touches && e.touches.length === 1 && scale > 1) {
+                startDragTouch(e);
+            }
+        }
+        
+        uploadedPhoto.addEventListener('mouseenter', function() {
+            if (scale > 1) {
+                uploadedPhoto.style.cursor = 'grab';
+            } else {
+                uploadedPhoto.style.cursor = 'default';
+            }
+        });
+        
+        document.addEventListener('touchmove', function(e) {
+            if (isPinching || isDragging) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        updatePhotoTransform();
+    </script>
+</body>
+</html>
